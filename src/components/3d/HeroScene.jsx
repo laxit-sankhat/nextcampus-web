@@ -1,82 +1,52 @@
 import { Component, Suspense, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { Float, RoundedBox } from '@react-three/drei'
 
-function CoreShape() {
+const particles = [
+  [-2.8, 1.7, -1.2, 0.08, '#60a5fa'],
+  [2.7, 1.4, -1.5, 0.06, '#c084fc'],
+  [-2.5, -1.7, -0.8, 0.05, '#a5b4fc'],
+  [2.9, -1.5, -1.1, 0.08, '#38bdf8'],
+  [0.2, 2.3, -2, 0.05, '#e879f9'],
+  [-0.5, -2.2, -1.5, 0.06, '#818cf8'],
+]
+
+function Atmosphere() {
   const group = useRef()
+  const ring = useRef()
 
   useFrame((state, delta) => {
-    if (!group.current) return
-    group.current.rotation.y += delta * 0.18
-    group.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.45) * 0.08
+    if (group.current) {
+      group.current.rotation.z += delta * 0.025
+      group.current.position.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.08
+    }
+    if (ring.current) ring.current.rotation.z -= delta * 0.04
   })
 
   return (
-    <group ref={group}>
-      <Float speed={1.4} rotationIntensity={0.25} floatIntensity={0.6}>
-        <RoundedBox args={[2.25, 2.25, 2.25]} radius={0.35} smoothness={5}>
-          <meshStandardMaterial
-            color="#6366f1"
-            roughness={0.18}
-            metalness={0.18}
-          />
-        </RoundedBox>
-        <RoundedBox
-          args={[1.4, 0.65, 0.12]}
-          radius={0.12}
-          smoothness={4}
-          position={[0, 0.25, 1.16]}
-        >
-          <meshStandardMaterial color="#ffffff" roughness={0.3} />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.9, 0.16, 0.13]}
-          radius={0.08}
-          smoothness={4}
-          position={[-0.16, 0.34, 1.24]}
-        >
-          <meshStandardMaterial color="#a5b4fc" />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.62, 0.16, 0.13]}
-          radius={0.08}
-          smoothness={4}
-          position={[-0.3, 0.05, 1.24]}
-        >
-          <meshStandardMaterial color="#c4b5fd" />
-        </RoundedBox>
-      </Float>
-
-      <Float speed={1.8} floatIntensity={1.2}>
-        <mesh position={[-2.05, 1.35, 0]}>
-          <icosahedronGeometry args={[0.3, 0]} />
-          <meshStandardMaterial color="#38bdf8" roughness={0.25} />
+    <group>
+      <group ref={group}>
+        {particles.map(([x, y, z, size, color]) => (
+          <mesh key={`${x}-${y}`} position={[x, y, z]}>
+            <sphereGeometry args={[size, 12, 12]} />
+            <meshBasicMaterial color={color} transparent opacity={0.8} />
+          </mesh>
+        ))}
+        <mesh position={[-2.2, 0.4, -2]} rotation={[1.2, 0.3, 0.2]}>
+          <torusGeometry args={[0.55, 0.015, 8, 48]} />
+          <meshBasicMaterial color="#60a5fa" transparent opacity={0.28} />
         </mesh>
-      </Float>
-      <Float speed={1.25} floatIntensity={1}>
-        <mesh position={[2.05, -1.25, 0.25]}>
-          <torusGeometry args={[0.33, 0.11, 16, 32]} />
-          <meshStandardMaterial color="#c084fc" roughness={0.25} />
-        </mesh>
-      </Float>
-      <Float speed={1.5} floatIntensity={0.8}>
-        <RoundedBox
-          args={[0.85, 0.55, 0.12]}
-          radius={0.12}
-          position={[1.9, 1.35, -0.3]}
-        >
-          <meshStandardMaterial color="#ffffff" roughness={0.25} />
-        </RoundedBox>
-      </Float>
+      </group>
+      <mesh ref={ring} position={[2.1, -0.35, -2]} rotation={[1.1, 0.2, 0]}>
+        <torusGeometry args={[0.72, 0.012, 8, 64]} />
+        <meshBasicMaterial color="#c084fc" transparent opacity={0.25} />
+      </mesh>
     </group>
   )
 }
 
 function SceneFallback() {
   return (
-    <div className="flex h-full items-center justify-center">
-      <div className="h-40 w-40 rotate-12 rounded-[2.5rem] bg-gradient-to-br from-blue-500 to-purple-600 shadow-2xl shadow-purple-500/40" />
-    </div>
+    <div className="h-full w-full bg-[radial-gradient(circle_at_25%_30%,rgba(96,165,250,0.16),transparent_28%),radial-gradient(circle_at_75%_70%,rgba(192,132,252,0.18),transparent_30%)]" />
   )
 }
 
@@ -97,15 +67,11 @@ function HeroScene() {
     <WebGLErrorBoundary>
       <Suspense fallback={<SceneFallback />}>
         <Canvas
-          dpr={[1, 1.5]}
-          camera={{ position: [0, 0, 6.8], fov: 42 }}
-          gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
+          dpr={[1, 1.25]}
+          camera={{ position: [0, 0, 6], fov: 45 }}
+          gl={{ antialias: false, alpha: true, powerPreference: 'low-power' }}
         >
-          <ambientLight intensity={1.5} />
-          <directionalLight position={[4, 5, 4]} intensity={3.5} color="#ffffff" />
-          <pointLight position={[-4, -2, 2]} intensity={16} color="#60a5fa" />
-          <pointLight position={[4, 1, 2]} intensity={14} color="#c084fc" />
-          <CoreShape />
+          <Atmosphere />
         </Canvas>
       </Suspense>
     </WebGLErrorBoundary>
